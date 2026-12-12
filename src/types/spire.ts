@@ -135,7 +135,13 @@ export interface Adversary {
   notes?: string;
 }
 
-export type CheatSheetCategory = 'tag' | 'skill' | 'domain' | 'rule' | 'glossary';
+export type CheatSheetCategory =
+  | 'tag'
+  | 'skill'
+  | 'domain'
+  | 'rule'
+  | 'glossary'
+  | 'ability';
 
 export interface CheatSheetItem {
   id: string;
@@ -145,6 +151,10 @@ export interface CheatSheetItem {
   summary: string;
   detail: string;
   keywords: string[];
+  classId?: string;
+  className?: string;
+  tier?: 'Core' | 'Low' | 'Medium' | 'High';
+  magicType?: 'Divine' | 'Occult';
 }
 
 export type ImprovKind =

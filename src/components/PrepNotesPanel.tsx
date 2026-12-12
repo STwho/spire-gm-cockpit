@@ -122,17 +122,25 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
     setIsCreatingText(true);
   };
 
-  const startEditTextNote = (note: PrepNoteFile) => {
-    if (note.kind !== 'text') return;
+  const startEditNote = (note: PrepNoteFile) => {
     setIsCreatingText(false);
     setEditingNote(note);
     setDraftName(note.name);
-    setDraftContent(note.content);
+    setDraftContent(note.kind === 'text' ? note.content : '');
   };
 
   const handleSaveTextDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = draftName.trim() || '未命名备团笔记.md';
+    if (editingNote && editingNote.kind === 'pdf') {
+      await onUpsertNote({
+        ...editingNote,
+        name: cleanName,
+        updatedAt: new Date().toISOString(),
+      });
+      setEditingNote(null);
+      return;
+    }
     const bytes = new Blob([draftContent]).size;
     const note: PrepNoteFile = editingNote
       ? {
@@ -258,7 +266,13 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
           }}
         >
           <div className="field-label">
-            <span>{editingNote ? '编辑备团文本笔记' : '新建备团文本笔记'}</span>
+            <span>
+              {editingNote
+                ? editingNote.kind === 'pdf'
+                  ? '重命名 PDF 备团档案'
+                  : '编辑备团文本笔记'
+                : '新建备团文本笔记'}
+            </span>
           </div>
           <input
             className="spire-input"
@@ -266,13 +280,15 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
             onChange={(e) => setDraftName(e.target.value)}
             placeholder="文件名（例如：红街秘密教团线人录.md）"
           />
-          <textarea
-            className="spire-textarea"
-            rows={8}
-            value={draftContent}
-            onChange={(e) => setDraftContent(e.target.value)}
-            placeholder="在此粘贴或撰写战役备团资料、NPC 关系网、正在进行的暗线倒计时..."
-          />
+          {(!editingNote || editingNote.kind === 'text') && (
+            <textarea
+              className="spire-textarea"
+              rows={8}
+              value={draftContent}
+              onChange={(e) => setDraftContent(e.target.value)}
+              placeholder="在此粘贴或撰写战役备团资料、NPC 关系网、正在进行的暗线倒计时..."
+            />
+          )}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button
               type="button"
@@ -331,22 +347,22 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 4 }}>
-                  {note.kind === 'text' && (
-                    <button
-                      className="btn btn-xs btn-ghost"
-                      onClick={() => startEditTextNote(note)}
-                      title="编辑文本内容"
-                    >
-                      <Edit3 size={12} />
-                    </button>
-                  )}
+                <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                  <button
+                    className="btn btn-xs btn-ghost"
+                    onClick={() => startEditNote(note)}
+                    title={note.kind === 'pdf' ? '重命名 PDF' : '编辑笔记内容'}
+                  >
+                    <Edit3 size={12} />
+                    <span>{note.kind === 'pdf' ? '重命名' : '编辑'}</span>
+                  </button>
                   <button
                     className="btn btn-xs btn-ghost"
                     onClick={() => onRemoveNote(note.id)}
                     title="删除此备团文件"
                   >
                     <Trash2 size={12} />
+                    <span>删除</span>
                   </button>
                 </div>
               </div>

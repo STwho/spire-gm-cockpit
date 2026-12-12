@@ -42,9 +42,11 @@ export function App() {
     addAdversary,
     updateAdversary,
     removeAdversary,
+    clearAllAdversaries,
     prependImprov,
     updateImprov,
     removeImprov,
+    clearAllImprovs,
     upsertPrepNote,
     removePrepNote,
     updateSettings,
@@ -257,7 +259,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `spire-dossier-v0.3.0-${new Date()
+    a.download = `spire-dossier-v0.4.0-${new Date()
       .toISOString()
       .slice(0, 10)}.json`;
     a.click();
@@ -444,6 +446,7 @@ export function App() {
                   onAddAdversary={addAdversary}
                   onUpdateAdversary={updateAdversary}
                   onRemoveAdversary={removeAdversary}
+                  onClearAllAdversaries={clearAllAdversaries}
                 />
               )}
 
@@ -455,6 +458,7 @@ export function App() {
                   onPrependItem={prependImprov}
                   onUpdateItem={updateImprov}
                   onRemoveItem={removeImprov}
+                  onClearAllImprovs={clearAllImprovs}
                   onSendToAdversaries={(adv) => {
                     addAdversary(adv);
                     setWorkbenchSubTab('adversaries');

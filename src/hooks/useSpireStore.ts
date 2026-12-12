@@ -397,6 +397,13 @@ export function useSpireStore() {
     }));
   }, []);
 
+  const clearAllAdversaries = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      adversaries: [],
+    }));
+  }, []);
+
   // Improv
   const prependImprov = useCallback((item: ImprovItem) => {
     setState((prev) => ({
@@ -418,6 +425,13 @@ export function useSpireStore() {
     setState((prev) => ({
       ...prev,
       improvItems: prev.improvItems.filter((it) => it.id !== id),
+    }));
+  }, []);
+
+  const clearAllImprovs = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      improvItems: [],
     }));
   }, []);
 
@@ -521,9 +535,11 @@ export function useSpireStore() {
     updateAdversary,
     updateAdversaryResistance,
     removeAdversary,
+    clearAllAdversaries,
     prependImprov,
     updateImprov,
     removeImprov,
+    clearAllImprovs,
     upsertPrepNote,
     removePrepNote,
     updateSettings,
