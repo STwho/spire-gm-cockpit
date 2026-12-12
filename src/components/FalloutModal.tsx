@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Dices,
   FileText,
   Flame,
@@ -34,6 +33,7 @@ import {
   RESISTANCE_ORDER,
   SEVERITY_META,
   computeDefaultStressClear,
+  getAgentFalloutThreshold,
   getAgentTotalCountableStress,
   getSuggestedSeverity,
   getTrackCountableStress,
@@ -70,16 +70,19 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
   onClose,
 }) => {
   const totalCountable = getAgentTotalCountableStress(agent);
+  const falloutThreshold = getAgentFalloutThreshold(
+    agent,
+    Boolean(settings.lessLethalFallout)
+  );
   const [inModalRoll, setInModalRoll] = useState<number | null>(
     rolledDieResult ?? null
   );
-  const isEdgeOne = inModalRoll === 1 && totalCountable === 1;
 
-  const [resistance, setResistance] = useState<ResistanceKey>(
+  const [resistance, setResistance] = useState<ResistanceKey | 'bond'>(
     agent.lastTriggeredResistance || 'blood'
   );
   const [severity, setSeverity] = useState<FalloutSeverity>(
-    getSuggestedSeverity(totalCountable)
+    getSuggestedSeverity(falloutThreshold)
   );
   const [selectedChips, setSelectedChips] = useState<string[]>([]);
   const [customPhrase, setCustomPhrase] = useState('');
@@ -87,7 +90,6 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
     settings.apiKey ? 'ai' : 'local'
   );
 
-  // Temperature live control
   const [temp, setTemp] = useState<number>(settings.temperature ?? 1.25);
 
   // AI candidates + Stage 2 Review & Improve
@@ -108,10 +110,12 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
     [prepNotes]
   );
 
-  // Local candidates
+  // Local candidates (42 official entries, including dual-resistance & Bond Fallout)
   const localPool = useMemo(() => {
     return LOCAL_FALLOUT_TABLE.filter(
-      (f) => f.resistance === resistance && f.severity === severity
+      (f) =>
+        f.severity === severity &&
+        (f.resistance === resistance || f.secondaryResistance === resistance)
     );
   }, [resistance, severity]);
 
@@ -122,14 +126,25 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
     localPool[0] ?? null
   );
 
-  // Clear Plan (3/5/7)
-  const quota = SEVERITY_META[severity].clearAmount;
+  // Clear Plan (3/5/7; Bond Fallout doesn't clear PC resistance stress by default)
+  const quota =
+    resistance === 'bond' ? 0 : SEVERITY_META[severity].clearAmount;
   const [clearPlan, setClearPlan] = useState<Record<ResistanceKey, number>>(() =>
-    computeDefaultStressClear(agent, resistance, quota)
+    computeDefaultStressClear(
+      agent,
+      resistance === 'bond' ? 'shadow' : resistance,
+      quota
+    )
   );
 
   useEffect(() => {
-    setClearPlan(computeDefaultStressClear(agent, resistance, quota));
+    setClearPlan(
+      computeDefaultStressClear(
+        agent,
+        resistance === 'bond' ? 'shadow' : resistance,
+        quota
+      )
+    );
   }, [agent, resistance, quota]);
 
   useEffect(() => {
@@ -158,7 +173,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
 
   const handleGenerateAi = async () => {
     if (!settings.apiKey.trim()) {
-      setAiError('未配置 Gemini API Key，请先配置或切换至「本地双语标准表」。');
+      setAiError('未配置 Gemini API Key，请先配置或切换至「本地标准恶果表」。');
       return;
     }
     setMode('ai');
@@ -169,13 +184,18 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
       onSavePromptHistory(customPhrase.trim());
     }
     try {
+      const effectiveRes: ResistanceKey =
+        resistance === 'bond' ? 'shadow' : resistance;
       const results = await generateCustomFallouts({
         settings,
         prepNotes,
         agent,
-        resistance,
+        resistance: effectiveRes,
         severity,
-        situationPhrase: combinedSituationPhrase,
+        situationPhrase:
+          resistance === 'bond'
+            ? `【NPC 羁绊（Bond）恶果】${combinedSituationPhrase}`
+            : combinedSituationPhrase,
         temperatureOverride: temp,
       });
       setAiCandidates(results);
@@ -204,12 +224,14 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
       setDraftBackup(aiCandidates);
     }
     try {
+      const effectiveRes: ResistanceKey =
+        resistance === 'bond' ? 'shadow' : resistance;
       const improved = await reviewAndImproveFallouts({
         settings,
         reviewModel: targetModel,
         prepNotes,
         agent,
-        resistance,
+        resistance: effectiveRes,
         severity,
         situationPhrase: combinedSituationPhrase,
         drafts: aiCandidates,
@@ -283,19 +305,22 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
         role="dialog"
         aria-modal="true"
       >
-        {/* Header with In-Modal d10 Roll */}
+        {/* Header with strict < check */}
         <div className="modal-header">
           <div className="modal-title">
             <h3>
               FALLOUT裁决 ·{' '}
               {inModalRoll !== null
-                ? inModalRoll <= totalCountable
-                  ? `d10 掷出 ${inModalRoll} ≤ 计压 ${totalCountable}（命中）`
-                  : `d10 掷出 ${inModalRoll} > 计压 ${totalCountable}（本应安全）`
+                ? inModalRoll < falloutThreshold
+                  ? `d10 掷出 ${inModalRoll} < 计压 ${falloutThreshold}（命中）`
+                  : `d10 掷出 ${inModalRoll} ≥ 计压 ${falloutThreshold}（安全）`
                 : '恶果触发与派发'}
             </h3>
             <span>
-              特工：{agent.name} · {agent.classLabel} ｜ 当前总计压：{totalCountable}
+              特工：{agent.name} · {agent.classLabel} ｜ 总计压：{totalCountable}
+              {settings.lessLethalFallout
+                ? ` ｜ 低致命阈值：${falloutThreshold}`
+                : ''}
               {enabledNotesCount > 0
                 ? ` ｜ 已挂载 ${enabledNotesCount} 份备团笔记`
                 : ''}
@@ -307,7 +332,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
               type="button"
               className="btn btn-xs btn-brass"
               onClick={handleInModalRoll}
-              title="在弹窗内直接投掷 1d10 检定是否命中"
+              title="在弹窗内直接投掷 1d10 检定是否严格小于计压"
             >
               <Dices size={13} />
               <span>
@@ -321,20 +346,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
         </div>
 
         <div className="modal-body">
-          {/* Edge-case 1 on 1 banner */}
-          {isEdgeOne && (
-            <div className="banner-amber">
-              <AlertTriangle
-                size={14}
-                style={{ verticalAlign: 'text-bottom', marginRight: 6 }}
-              />
-              <strong>临界提示（总计压 = 1 且 d10 掷出 1）：</strong>
-              原书标准恶果表从 2–4（Minor）起跳。GM 可将其视作一次{' '}
-              <strong>Minor 轻微恶果</strong> 执行，或直接关闭弹窗跳过本次恶果。
-            </div>
-          )}
-
-          {/* Resistance & Severity Anchors */}
+          {/* Resistance & Severity Anchors (includes Bond Fallout) */}
           <div
             style={{
               display: 'grid',
@@ -343,7 +355,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
             }}
           >
             <div className="field-group">
-              <label className="field-label">触发抗性 (Resistance)</label>
+              <label className="field-label">触发抗性 / 羁绊 (Resistance / Bond)</label>
               <div className="chips-wrap">
                 {RESISTANCE_ORDER.map((k) => (
                   <button
@@ -356,6 +368,14 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
                     {getTrackCountableStress(agent.tracks[k])})
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className={`chip-btn ${resistance === 'bond' ? 'selected' : ''}`}
+                  onClick={() => setResistance('bond')}
+                  title="原书 p.23 独立羁绊恶果表"
+                >
+                  Bond 羁绊 (p.23)
+                </button>
               </div>
             </div>
 
@@ -410,7 +430,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
               </label>
               <input
                 className="spire-input"
-                placeholder="例如：象牙街假面宴会；潜行伪装暴露，撬保险箱失手..."
+                placeholder="例如：象牙街假面宴会；潜行伪装暴露，日光诅咒暴晒..."
                 value={customPhrase}
                 onChange={(e) => setCustomPhrase(e.target.value)}
                 onKeyDown={(e) => {
@@ -428,7 +448,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
             </div>
 
             <div className="chips-group">
-              <span className="chips-row-label">场景 · Where</span>
+              <span className="chips-row-label">尖塔街区 · Districts</span>
               <div className="chips-wrap">
                 {FALLOUT_SCENE_CHIPS.map((c) => (
                   <button
@@ -515,7 +535,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
                   onClick={handlePickRandomLocal}
                 >
                   <Dices size={14} />
-                  <span>🎲 本地双语标准表</span>
+                  <span>🎲 官方 42 条双语表 ({localPool.length})</span>
                 </button>
 
                 <div
@@ -584,7 +604,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
             </div>
           )}
 
-          {/* Stage 2: Review & Improve Panel (shown after AI candidates exist) */}
+          {/* Stage 2: Review & Improve Panel */}
           {mode === 'ai' && aiCandidates.length > 0 && (
             <div className="review-improve-panel">
               <div
@@ -633,7 +653,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
                 <input
                   className="spire-input"
                   style={{ flex: 1, minWidth: 200, padding: '6px 9px' }}
-                  placeholder="可选修改方向（如：关联红街的太阳卫队队长、再阴暗诡异一点、惩罚更具体…）"
+                  placeholder="可选修改方向（如：关联备团笔记 NPC、加强日光诅咒威胁、收紧机械惩罚…）"
                   value={reviewInstruction}
                   onChange={(e) => setReviewInstruction(e.target.value)}
                 />
@@ -680,7 +700,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
                 color: 'var(--text-muted)',
               }}
             >
-              点击上方 <strong>「✨ 速生 3 选 1 ({settings.model})」</strong>，将结合角色摘要与备团笔记生成 3 种风味恶果；生成后可随时调用 <strong>Gemini 4 Hydrogen / 3.8</strong> 深度润色，或点击 <strong>「🎲 本地双语标准表」</strong> 离线选用。
+              点击上方 <strong>「✨ 速生 3 选 1 ({settings.model})」</strong>，将结合角色出身与备团笔记生成 3 种风味恶果；生成后可随时调用 <strong>Gemini 4 Hydrogen / 3.8</strong> 深度润色，或点击 <strong>「🎲 官方 42 条双语表」</strong> 离线选用。
             </div>
           )}
 
@@ -711,7 +731,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
             </div>
           )}
 
-          {/* Editable Preview of Selected Fallout */}
+          {/* Editable Preview */}
           {editDraft && (
             <div
               style={{
@@ -746,7 +766,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
                     onClick={handlePickRandomLocal}
                   >
                     <RefreshCw size={11} />
-                    <span>换一条本地抽卡</span>
+                    <span>换一条官方抽卡</span>
                   </button>
                 )}
               </div>
@@ -810,10 +830,11 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
           <div className="clear-plan-box">
             <div className="field-label">
               <span>
-                恶果清压分配（{SEVERITY_META[severity].en} 应扣{' '}
-                <strong>{quota}</strong> 点，当前已分配 {totalCleared} 点）
+                {resistance === 'bond'
+                  ? '羁绊恶果不扣除 PC 自身抗性压力（可手动微调）'
+                  : `恶果清压分配（${SEVERITY_META[severity].en} 应扣 ${quota} 点，当前已分配 ${totalCleared} 点）`}
               </span>
-              {totalCleared < quota && (
+              {resistance !== 'bond' && totalCleared < quota && (
                 <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
                   剩余未扣点数低于当前计压总量或已全部清零
                 </span>

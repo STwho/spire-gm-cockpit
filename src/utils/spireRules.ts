@@ -27,31 +27,31 @@ export const RESISTANCE_META: Record<
     en: 'Blood',
     zh: '血肉',
     short: 'BLD',
-    hint: '肉体创伤、流血与耐力；Blood 免费槽兼作护甲 (Armor)。',
+    hint: '肉体创伤与精疲力竭；护甲提供的免费槽也在 Blood 上（场景结束自动清除）。',
   },
   mind: {
     en: 'Mind',
     zh: '心智',
     short: 'MND',
-    hint: '恐惧、理智、秘术反噬与精神崩溃。',
+    hint: '精神压力、理智动摇、癫狂与秘术反噬。',
   },
   silver: {
     en: 'Silver',
     zh: '银币',
     short: 'SLV',
-    hint: '财富耗损、债务、装备损毁与物资短缺。',
+    hint: '金钱、物资消耗、债务与重要装备受损。',
   },
   shadow: {
     en: 'Shadow',
     zh: '暗影',
     short: 'SHD',
-    hint: '潜行暴露、行踪败露、被盯上或掩护破损。',
+    hint: '隐秘性丧失、官方或守卫盯梢、假身份暴露。',
   },
   reputation: {
     en: 'Reputation',
     zh: '声望',
     short: 'REP',
-    hint: '名声受损、人脉背叛、教团或黑帮信任裂痕。',
+    hint: '在街区社群或派系中的社会地位与信任受损。',
   },
 };
 
@@ -90,9 +90,25 @@ export function getAgentTotalCountableStress(agent: Agent): number {
   );
 }
 
+/**
+ * Official Spire rule (p.10-12 & p.13):
+ * Standard: GM rolls 1d10; fallout triggers if d10 < totalCountableStress (so 0-1 cannot trigger).
+ * Less Lethal variant (p.13): check against the countable stress of the resistance that just took stress.
+ */
+export function getAgentFalloutThreshold(
+  agent: Agent,
+  lessLethal: boolean,
+  targetResistance?: ResistanceKey
+): number {
+  if (!lessLethal) {
+    return getAgentTotalCountableStress(agent);
+  }
+  const key = targetResistance || agent.lastTriggeredResistance || 'blood';
+  return getTrackCountableStress(agent.tracks[key]);
+}
+
 export function getRiskTier(totalCountable: number): RiskTier {
-  if (totalCountable <= 0) return 'safe';
-  if (totalCountable === 1) return 'edge';
+  if (totalCountable <= 1) return 'safe';
   if (totalCountable <= 4) return 'minor';
   if (totalCountable <= 8) return 'moderate';
   return 'severe';
@@ -107,9 +123,7 @@ export function getSuggestedSeverity(totalCountable: number): FalloutSeverity {
 export function getRiskLabel(tier: RiskTier): { en: string; zh: string } {
   switch (tier) {
     case 'safe':
-      return { en: 'SAFE', zh: '安全' };
-    case 'edge':
-      return { en: 'EDGE (1)', zh: '临界' };
+      return { en: 'SAFE', zh: '安全 (0–1)' };
     case 'minor':
       return { en: 'MINOR', zh: '轻微风险' };
     case 'moderate':
@@ -143,13 +157,11 @@ export function computeDefaultStressClear(
 
   let remaining = Math.max(0, quota);
 
-  // 1. Prioritize triggerResistance countable stress
   const triggerCountable = getTrackCountableStress(agent.tracks[triggerResistance]);
   const takeTrigger = Math.min(remaining, triggerCountable);
   result[triggerResistance] = takeTrigger;
   remaining -= takeTrigger;
 
-  // 2. Sort remaining resistances by countable stress descending
   if (remaining > 0) {
     const others = RESISTANCE_ORDER.filter((k) => k !== triggerResistance).sort(
       (a, b) =>
@@ -169,14 +181,24 @@ export function computeDefaultStressClear(
   return result;
 }
 
+/**
+ * Rulebook p.25: "Stress marked to armour is removed at the end of the situation."
+ * Clears up to blood.freeSlots from blood.stress while keeping countable stress intact.
+ */
+export function clearBloodArmourStress(track: ResistanceTrack): number {
+  if (track.freeSlots <= 0 || track.stress <= 0) return track.stress;
+  const absorbedByFree = Math.min(track.freeSlots, track.stress);
+  return Math.max(0, track.stress - absorbedByFree);
+}
+
 export function createEmptyTracks(
   freeSlots: Partial<Record<ResistanceKey, number>> = {}
 ): Record<ResistanceKey, ResistanceTrack> {
   return {
-    blood: { freeSlots: freeSlots.blood ?? 1, stress: 0 },
-    mind: { freeSlots: freeSlots.mind ?? 1, stress: 0 },
+    blood: { freeSlots: freeSlots.blood ?? 0, stress: 0 },
+    mind: { freeSlots: freeSlots.mind ?? 0, stress: 0 },
     silver: { freeSlots: freeSlots.silver ?? 0, stress: 0 },
-    shadow: { freeSlots: freeSlots.shadow ?? 1, stress: 0 },
+    shadow: { freeSlots: freeSlots.shadow ?? 0, stress: 0 },
     reputation: { freeSlots: freeSlots.reputation ?? 0, stress: 0 },
   };
 }

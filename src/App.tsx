@@ -22,7 +22,7 @@ import {
 } from './types/spire';
 import {
   RESISTANCE_META,
-  getAgentTotalCountableStress,
+  getAgentFalloutThreshold,
   rollDie,
 } from './utils/spireRules';
 
@@ -40,7 +40,7 @@ export function App() {
     removeFallout,
     addPromptHistory,
     addAdversary,
-    updateAdversaryResistance,
+    updateAdversary,
     removeAdversary,
     prependImprov,
     updateImprov,
@@ -174,16 +174,20 @@ export function App() {
     }, 260);
   };
 
+  // Official Spire rule p.11: d10 strictly < threshold triggers Fallout (0-1 cannot trigger)
   const handleRollFallout = (agent: Agent) => {
-    const totalCountable = getAgentTotalCountableStress(agent);
-    if (totalCountable <= 0) return;
+    const threshold = getAgentFalloutThreshold(
+      agent,
+      Boolean(state.settings.lessLethalFallout)
+    );
+    if (threshold < 2) return;
 
     if (rollTimeoutRef.current) window.clearTimeout(rollTimeoutRef.current);
     if (modalTimeoutRef.current) window.clearTimeout(modalTimeoutRef.current);
 
     setIsRolling(true);
     const d10 = rollDie(10);
-    const triggered = d10 <= totalCountable;
+    const triggered = d10 < threshold;
 
     rollTimeoutRef.current = window.setTimeout(() => {
       setIsRolling(false);
@@ -196,7 +200,7 @@ export function App() {
         kind: 'fallout',
         dieSides: 10,
         rolled: d10,
-        threshold: totalCountable,
+        threshold,
         triggered,
         timestamp: new Date().toLocaleTimeString('zh-CN', {
           hour: '2-digit',
@@ -212,7 +216,7 @@ export function App() {
           agentId: agent.id,
           agentName: agent.name,
           type: 'fallout',
-          summary: `d10 出 ${d10} ≤ 计压 ${totalCountable} — 触发恶果！`,
+          summary: `d10 出 ${d10} < 计压 ${threshold} — 触发恶果！`,
           highlight: 'danger',
         });
         modalTimeoutRef.current = window.setTimeout(() => {
@@ -223,7 +227,7 @@ export function App() {
           agentId: agent.id,
           agentName: agent.name,
           type: 'fallout',
-          summary: `d10 出 ${d10} > 计压 ${totalCountable} — 侥幸避过`,
+          summary: `d10 出 ${d10} ≥ 计压 ${threshold} — 侥幸避过`,
           highlight: 'safe',
         });
       }
@@ -253,7 +257,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `spire-dossier-v0.2.1-${new Date()
+    a.download = `spire-dossier-v0.3.0-${new Date()
       .toISOString()
       .slice(0, 10)}.json`;
     a.click();
@@ -309,9 +313,16 @@ export function App() {
           <main className="main-canvas">
             <LiveDiceStage
               agents={state.agents}
+              lessLethalFallout={Boolean(state.settings.lessLethalFallout)}
               isRolling={isRolling}
               lastEvent={lastDiceEvent}
               rollLogs={state.rollLogs}
+              onToggleLessLethal={() =>
+                updateSettings({
+                  ...state.settings,
+                  lessLethalFallout: !state.settings.lessLethalFallout,
+                })
+              }
               onQuickRollStress={handleRollStressDie}
               onQuickRollFallout={handleRollFallout}
               onReopenFalloutModal={(agentId, rolled) =>
@@ -323,7 +334,7 @@ export function App() {
               <div className="section-heading">
                 <h2>CELL DOSSIERS · 特工小队密档</h2>
                 <small>
-                  免费槽（黄铜虚线）不计入总压 · 恶果触发按 Minor -3 / Moderate -5 / Severe -7 清压
+                  免费槽（黄铜虚线）不计入总压 · d10 &lt; 计压触发恶果（Minor -3 / Moderate -5 / Severe -7）
                 </small>
               </div>
               <button
@@ -361,6 +372,7 @@ export function App() {
                   <AgentCard
                     key={agent.id}
                     agent={agent}
+                    lessLethalFallout={Boolean(state.settings.lessLethalFallout)}
                     needsFalloutCheck={Boolean(needsCheckMap[agent.id])}
                     lastFalloutEvent={lastFalloutByAgent[agent.id] ?? null}
                     onStressChange={handleStressChange}
@@ -386,7 +398,7 @@ export function App() {
                 <div className="section-heading">
                   <h2>WORKBENCH · 遭遇、即兴与备团密档</h2>
                   <small>
-                    宽屏工作台：布署冲突敌人、抽取尖塔随机要素或挂载长篇备团文档至 Gemini 1M 上下文
+                    5th Anniversary Edition：24 种官方敌人模板、带姓名尖塔随机表与 1M 上下文备团笔记
                   </small>
                 </div>
 
@@ -430,7 +442,7 @@ export function App() {
                 <AdversaryPanel
                   adversaries={state.adversaries}
                   onAddAdversary={addAdversary}
-                  onUpdateResistance={updateAdversaryResistance}
+                  onUpdateAdversary={updateAdversary}
                   onRemoveAdversary={removeAdversary}
                 />
               )}

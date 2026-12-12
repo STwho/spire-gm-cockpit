@@ -2,7 +2,7 @@ export type ResistanceKey = 'blood' | 'mind' | 'silver' | 'shadow' | 'reputation
 
 export type FalloutSeverity = 'minor' | 'moderate' | 'severe';
 
-export type RiskTier = 'safe' | 'edge' | 'minor' | 'moderate' | 'severe';
+export type RiskTier = 'safe' | 'minor' | 'moderate' | 'severe';
 
 export type StressDieSize = 3 | 6 | 8;
 
@@ -11,14 +11,25 @@ export type ThinkingLevelOption = 'auto' | 'minimal' | 'low' | 'medium' | 'high'
 export type MainTab = 'tracker' | 'workbench';
 export type WorkbenchSubTab = 'adversaries' | 'improv' | 'prepnotes';
 
+export type DomainKey =
+  | 'Academia'
+  | 'Commerce'
+  | 'Crime'
+  | 'High Society'
+  | 'Low Society'
+  | 'Occult'
+  | 'Order'
+  | 'Religion'
+  | 'Technology';
+
 export interface ResistanceTrack {
-  freeSlots: number; // 0-6 (Blood freeSlots also serves as Armor)
+  freeSlots: number; // 0-6 (Blood freeSlots also serves as Armour, cleared at end of situation)
   stress: number;    // 0-16 total marked notches (fills freeSlots first, then countable stress)
 }
 
 export interface AppliedFallout {
   id: string;
-  resistance: ResistanceKey;
+  resistance: ResistanceKey | 'bond';
   severity: FalloutSeverity;
   titleZh: string;
   titleEn: string;
@@ -35,6 +46,7 @@ export interface Agent {
   name: string;
   classId: string;
   classLabel: string;
+  durance?: string;
   refresh: string;
   summary: string;
   tracks: Record<ResistanceKey, ResistanceTrack>;
@@ -47,8 +59,22 @@ export interface ClassPreset {
   nameEn: string;
   nameZh: string;
   defaultFreeSlots: Partial<Record<ResistanceKey, number>>;
+  skills: string[];
+  domains: string[];
+  coreAbilitiesSummary: string;
   defaultRefresh: string;
   tagline: string;
+}
+
+export interface DurancePreset {
+  id: string;
+  nameEn: string;
+  nameZh: string;
+  category: 'durance' | 'unindentured';
+  bonusResistance?: ResistanceKey;
+  bonusSlots: number; // +2 per rulebook
+  grantText: string;  // e.g. "+2 Mind, Religion"
+  summary: string;
 }
 
 export interface FalloutCandidate {
@@ -64,25 +90,52 @@ export interface FalloutCandidate {
 }
 
 export interface LocalFalloutEntry extends FalloutCandidate {
-  resistance: ResistanceKey;
+  resistance: ResistanceKey | 'bond';
+  secondaryResistance?: ResistanceKey;
   severity: FalloutSeverity;
+}
+
+export interface AdversaryTemplate {
+  id: string;
+  domain: DomainKey;
+  nameZh: string;
+  nameEn: string;
+  tier: string;
+  resistance: number;
+  armour: number;
+  difficulty: number;
+  difficultyNote?: string;
+  stressDie: string;
+  weaponsText: string;
+  tags: string[];
+  specialMove: string;
+  sampleNames: string[];
+  descriptors: string[];
 }
 
 export interface Adversary {
   id: string;
+  templateId?: string;
+  characterName?: string;
   nameZh: string;
   nameEn: string;
+  domain?: DomainKey;
   tier: string;
   maxResistance: number;
   currentResistance: number;
+  armour: number;
+  currentArmour: number;
   difficulty: number; // 0 = Standard, 1 = Hard, 2 = Very Hard
+  difficultyNote?: string;
   stressDie: string;
+  weaponsText?: string;
+  descriptor?: string;
   tags: string[];
   specialMove: string;
   notes?: string;
 }
 
-export type CheatSheetCategory = 'tag' | 'skill' | 'domain' | 'rule';
+export type CheatSheetCategory = 'tag' | 'skill' | 'domain' | 'rule' | 'glossary';
 
 export interface CheatSheetItem {
   id: string;
@@ -94,11 +147,18 @@ export interface CheatSheetItem {
   keywords: string[];
 }
 
-export type ImprovKind = 'aelfir' | 'drow' | 'rumor' | 'hook';
+export type ImprovKind =
+  | 'aelfir'
+  | 'drow'
+  | 'gutterkin'
+  | 'tavern'
+  | 'vermissian'
+  | 'antagonists';
 
 export interface ImprovItem {
   id: string;
   kind: ImprovKind;
+  generatedName?: string;
   titleZh: string;
   titleEn: string;
   seeds: { label: string; value: string }[];
@@ -113,6 +173,7 @@ export interface ImprovItem {
       nameZh: string;
       nameEn: string;
       maxResistance: number;
+      armour?: number;
       difficulty: number;
       stressDie: string;
       tags: string[];
@@ -139,8 +200,8 @@ export interface LastDiceEvent {
   kind: 'stress' | 'fallout';
   dieSides: number;
   rolled: number;
-  threshold?: number;      // countable stress threshold for fallout roll
-  triggered?: boolean;     // true if rolled <= threshold
+  threshold?: number;      // countable stress threshold for fallout roll (triggered if rolled < threshold)
+  triggered?: boolean;     // true if rolled < threshold
   resistanceLabel?: string;
   timestamp: string;
 }
@@ -150,7 +211,7 @@ export interface PrepNoteFile {
   name: string;
   mimeType: string;
   kind: 'text' | 'pdf';
-  content: string; // UTF-8 text for 'text', pure base64 (without data URL prefix) for 'pdf'
+  content: string; // UTF-8 text for 'text', pure base64 for 'pdf'
   sizeBytes: number;
   estimatedTokens: number;
   enabled: boolean;
@@ -166,6 +227,7 @@ export interface GeminiSettings {
   maxOutputTokens: number;  // Default 8192
   thinkingLevel: ThinkingLevelOption; // Default 'auto'
   safetyBlockNone: boolean; // Default true (BLOCK_NONE for all 4 standard categories)
+  lessLethalFallout: boolean; // Default false (Rulebook p.13 variant: check single resistance only)
   systemInstruction: string;
 }
 

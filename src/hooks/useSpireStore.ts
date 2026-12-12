@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ADVERSARY_PRESETS, INITIAL_AGENTS } from '../data/spireData';
+import { ADVERSARY_TEMPLATES, INITIAL_AGENTS } from '../data/spireData';
 import {
   DEFAULT_GENERATE_MODEL,
   DEFAULT_REVIEW_MODEL,
@@ -35,6 +35,7 @@ export function createDefaultSettings(): GeminiSettings {
     maxOutputTokens: 8192,
     thinkingLevel: 'auto',
     safetyBlockNone: true,
+    lessLethalFallout: false,
     systemInstruction: DEFAULT_SPIRE_SYSTEM_INSTRUCTION,
   };
 }
@@ -76,8 +77,64 @@ function mergeSettings(raw?: Partial<GeminiSettings>): GeminiSettings {
       typeof raw?.safetyBlockNone === 'boolean'
         ? raw.safetyBlockNone
         : defaults.safetyBlockNone,
+    lessLethalFallout:
+      typeof raw?.lessLethalFallout === 'boolean'
+        ? raw.lessLethalFallout
+        : defaults.lessLethalFallout,
     systemInstruction:
       raw?.systemInstruction?.trim() || defaults.systemInstruction,
+  };
+}
+
+function buildInitialAdversary(): Adversary {
+  const tpl =
+    ADVERSARY_TEMPLATES.find((t) => t.id === 'tpl-city-guard') ||
+    ADVERSARY_TEMPLATES[0];
+  return {
+    id: 'adv-init-guard',
+    templateId: tpl.id,
+    characterName: tpl.sampleNames[0],
+    nameZh: tpl.nameZh,
+    nameEn: tpl.nameEn,
+    domain: tpl.domain,
+    tier: tpl.tier,
+    maxResistance: tpl.resistance,
+    currentResistance: tpl.resistance,
+    armour: tpl.armour,
+    currentArmour: tpl.armour,
+    difficulty: tpl.difficulty,
+    difficultyNote: tpl.difficultyNote,
+    stressDie: tpl.stressDie,
+    weaponsText: tpl.weaponsText,
+    descriptor: tpl.descriptors[0],
+    tags: [...tpl.tags],
+    specialMove: tpl.specialMove,
+  };
+}
+
+function normalizeAdversary(raw: Partial<Adversary>): Adversary {
+  const maxRes = Math.max(1, raw.maxResistance ?? 5);
+  const armour = Math.max(0, raw.armour ?? 0);
+  return {
+    id: raw.id || `adv-${Date.now()}`,
+    templateId: raw.templateId,
+    characterName: raw.characterName,
+    nameZh: raw.nameZh || '未知敌人',
+    nameEn: raw.nameEn || 'Adversary',
+    domain: raw.domain,
+    tier: raw.tier || 'Standard',
+    maxResistance: maxRes,
+    currentResistance: Math.max(0, Math.min(maxRes, raw.currentResistance ?? maxRes)),
+    armour,
+    currentArmour: Math.max(0, Math.min(armour, raw.currentArmour ?? armour)),
+    difficulty: raw.difficulty ?? 0,
+    difficultyNote: raw.difficultyNote,
+    stressDie: raw.stressDie || 'D6',
+    weaponsText: raw.weaponsText,
+    descriptor: raw.descriptor,
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    specialMove: raw.specialMove || '',
+    notes: raw.notes,
   };
 }
 
@@ -85,12 +142,7 @@ function createInitialState(): SpireStoreState {
   return {
     appVersion: APP_VERSION,
     agents: INITIAL_AGENTS,
-    adversaries: [
-      {
-        ...ADVERSARY_PRESETS[0],
-        id: 'adv-init-solar',
-      },
-    ],
+    adversaries: [buildInitialAdversary()],
     improvItems: [],
     rollLogs: [],
     settings: createDefaultSettings(),
@@ -108,7 +160,7 @@ function loadState(): SpireStoreState {
       appVersion: APP_VERSION,
       agents: Array.isArray(parsed.agents) ? parsed.agents : fallback.agents,
       adversaries: Array.isArray(parsed.adversaries)
-        ? parsed.adversaries
+        ? parsed.adversaries.map(normalizeAdversary)
         : fallback.adversaries,
       improvItems: Array.isArray(parsed.improvItems) ? parsed.improvItems : [],
       rollLogs: Array.isArray(parsed.rollLogs)
@@ -312,6 +364,18 @@ export function useSpireStore() {
     }));
   }, []);
 
+  const updateAdversary = useCallback(
+    (id: string, patch: Partial<Adversary>) => {
+      setState((prev) => ({
+        ...prev,
+        adversaries: prev.adversaries.map((adv) =>
+          adv.id === id ? { ...adv, ...patch } : adv
+        ),
+      }));
+    },
+    []
+  );
+
   const updateAdversaryResistance = useCallback((id: string, nextVal: number) => {
     setState((prev) => ({
       ...prev,
@@ -454,6 +518,7 @@ export function useSpireStore() {
     removeFallout,
     addPromptHistory,
     addAdversary,
+    updateAdversary,
     updateAdversaryResistance,
     removeAdversary,
     prependImprov,

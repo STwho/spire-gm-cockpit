@@ -47,6 +47,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [safetyBlockNone, setSafetyBlockNone] = useState(
     settings.safetyBlockNone !== false
   );
+  const [lessLethalFallout, setLessLethalFallout] = useState(
+    Boolean(settings.lessLethalFallout)
+  );
   const [systemInstruction, setSystemInstruction] = useState(
     settings.systemInstruction || DEFAULT_SPIRE_SYSTEM_INSTRUCTION
   );
@@ -69,6 +72,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     maxOutputTokens: Math.max(256, maxOutputTokens || 8192),
     thinkingLevel,
     safetyBlockNone,
+    lessLethalFallout,
     systemInstruction:
       systemInstruction.trim() || DEFAULT_SPIRE_SYSTEM_INSTRUCTION,
   });
@@ -447,6 +451,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={() => setSafetyBlockNone((v) => !v)}
             >
               {safetyBlockNone ? '✓ 已全部 BLOCK_NONE' : '未关闭安全拦截'}
+            </button>
+          </div>
+
+          {/* Less Lethal Fallout Rule Variant (p.13) */}
+          <div
+            style={{
+              border: '1px solid var(--border-subtle)',
+              background: 'rgba(11, 11, 14, 0.5)',
+              padding: 10,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <strong style={{ fontSize: 12, color: 'var(--text-parchment)' }}>
+                低致命恶果变体规则（Less Lethal Fallout · 原书 p.13）
+              </strong>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                默认（关闭）按 5 项抗性总计压检定；开启后仅对比刚承受压力那一项的单项计压值（适合长线战役保命）
+              </span>
+            </div>
+            <button
+              type="button"
+              className={`btn btn-xs ${lessLethalFallout ? 'btn-brass' : ''}`}
+              onClick={() => setLessLethalFallout((v) => !v)}
+            >
+              {lessLethalFallout ? '✓ 已开启低致命模式' : '标准总压模式'}
             </button>
           </div>
 

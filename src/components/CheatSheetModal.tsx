@@ -13,6 +13,7 @@ const CATEGORY_TABS: { id: 'all' | CheatSheetCategory; label: string }[] = [
   { id: 'skill', label: '技能 Skills' },
   { id: 'domain', label: '领域 Domains' },
   { id: 'rule', label: '判定规则 Rules' },
+  { id: 'glossary', label: '暗精灵术语 Glossary' },
 ];
 
 export const CheatSheetModal: React.FC<CheatSheetModalProps> = ({ onClose }) => {

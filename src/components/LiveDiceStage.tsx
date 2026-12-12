@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Dices, Flame, Sparkles } from 'lucide-react';
+import { Dices, Flame, Shield, Sparkles } from 'lucide-react';
 import {
   Agent,
   LastDiceEvent,
@@ -10,14 +10,17 @@ import {
 import {
   RESISTANCE_META,
   RESISTANCE_ORDER,
+  getAgentFalloutThreshold,
   getAgentTotalCountableStress,
 } from '../utils/spireRules';
 
 interface LiveDiceStageProps {
   agents: Agent[];
+  lessLethalFallout: boolean;
   isRolling: boolean;
   lastEvent: LastDiceEvent | null;
   rollLogs: RollLogEntry[];
+  onToggleLessLethal: () => void;
   onQuickRollStress: (
     agentId: string,
     key: ResistanceKey,
@@ -29,9 +32,11 @@ interface LiveDiceStageProps {
 
 export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
   agents,
+  lessLethalFallout,
   isRolling,
   lastEvent,
   rollLogs,
+  onToggleLessLethal,
   onQuickRollStress,
   onQuickRollFallout,
   onReopenFalloutModal,
@@ -58,8 +63,8 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
 
   const targetAgent =
     agents.find((a) => a.id === selectedAgentId) ?? agents[0] ?? null;
-  const targetTotal = targetAgent
-    ? getAgentTotalCountableStress(targetAgent)
+  const targetThreshold = targetAgent
+    ? getAgentFalloutThreshold(targetAgent, lessLethalFallout)
     : 0;
 
   const orbClass = isRolling
@@ -104,8 +109,8 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
                   }`}
                 >
                   {lastEvent.triggered
-                    ? `⚡ 恶果命中！d10 出 ${lastEvent.rolled} ≤ 计压 ${lastEvent.threshold}`
-                    : `✓ 侥幸避过 · d10 出 ${lastEvent.rolled} > 计压 ${lastEvent.threshold}`}
+                    ? `⚡ 恶果命中！d10 出 ${lastEvent.rolled} < 计压 ${lastEvent.threshold}`
+                    : `✓ 侥幸避过 · d10 出 ${lastEvent.rolled} ≥ 计压 ${lastEvent.threshold}`}
                 </div>
                 <div className="dice-verdict-sub">
                   目标：{lastEvent.agentName}（{lastEvent.timestamp}）
@@ -133,7 +138,7 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
                   加压掷骰 d{lastEvent.dieSides} → 掷出 +{lastEvent.rolled}
                 </div>
                 <div className="dice-verdict-sub">
-                  {lastEvent.agentName} · {lastEvent.resistanceLabel} 承受压力（请继续掷恶果骰检定）
+                  {lastEvent.agentName} · {lastEvent.resistanceLabel} 承受压力（请继续掷 d10 检定恶果）
                 </div>
               </>
             )
@@ -143,7 +148,7 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
                 系统内置交互骰盘 · Live Dice Tray
               </div>
               <div className="dice-verdict-sub">
-                所有压力骰（d3/d6/d8）与恶果骰（d10）直接在系统内掷出并实时判别命中
+                原书规则（p.11）：d10 <strong>严格小于</strong> 计压值（d10 &lt; Stress）触发恶果
               </div>
             </>
           )}
@@ -163,7 +168,7 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
           >
             {agents.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} (计压 {getAgentTotalCountableStress(a)})
+                {a.name} (总计压 {getAgentTotalCountableStress(a)})
               </option>
             ))}
           </select>
@@ -203,22 +208,30 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
           <button
             type="button"
             className="btn btn-crimson"
-            disabled={!targetAgent || targetTotal <= 0 || isRolling}
+            disabled={!targetAgent || targetThreshold < 2 || isRolling}
             onClick={() => targetAgent && onQuickRollFallout(targetAgent)}
           >
             <Dices size={15} />
             <span>
               {targetAgent
-                ? `立即系统掷恶果骰 d10（命中阈值 ≤ ${targetTotal}）`
+                ? targetThreshold < 2
+                  ? `安全 (计压 ${targetThreshold} · ≥2 可检定)`
+                  : `系统掷恶果骰 d10（命中 < ${targetThreshold}）`
                 : '请先登记特工'}
             </span>
           </button>
 
-          {targetAgent && targetTotal === 0 && (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              当前特工计压为 0，安全状态无需恶果检定
+          <button
+            type="button"
+            className={`btn btn-xs ${lessLethalFallout ? 'btn-brass' : ''}`}
+            onClick={onToggleLessLethal}
+            title="原书 p.13 可选规则：Less Lethal Fallout 仅对比刚承受压力那一项抗性的计压值，而非 5 项总压"
+          >
+            <Shield size={12} />
+            <span>
+              {lessLethalFallout ? '低致命模式 (单项)' : '标准模式 (总压)'}
             </span>
-          )}
+          </button>
         </div>
       </div>
 

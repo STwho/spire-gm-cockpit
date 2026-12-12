@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Dices, Sparkles, Swords, Trash2, Wand2 } from 'lucide-react';
-import { IMPROV_TABLES } from '../data/spireData';
+import { Dices, RefreshCw, Sparkles, Swords, Trash2, Wand2 } from 'lucide-react';
+import { IMPROV_TABLES, rollSpireName } from '../data/spireData';
 import {
   expandImprovSeed,
   reviewAndImproveImprov,
@@ -40,6 +40,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
 
   const rollSeed = (kind: ImprovKind) => {
     const table = IMPROV_TABLES[kind];
+    const generatedName = rollSpireName(kind);
     const seeds = table.columns.map((col) => ({
       label: col.label,
       value: col.options[Math.floor(Math.random() * col.options.length)],
@@ -48,12 +49,22 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
     const item: ImprovItem = {
       id: `imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       kind,
+      generatedName,
       titleZh: table.labelZh,
       titleEn: table.labelEn,
       seeds,
       blurb: seeds.map((s) => s.value).join(' · '),
     };
     onPrependItem(item);
+  };
+
+  const handleRerollName = (item: ImprovItem) => {
+    const nextName = rollSpireName(item.kind);
+    if (!nextName) return;
+    onUpdateItem({
+      ...item,
+      generatedName: nextName,
+    });
   };
 
   const handleExpandAi = async (item: ImprovItem) => {
@@ -64,7 +75,16 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
     setErrorMsg(null);
     setLoadingId(item.id);
     try {
-      const expansion = await expandImprovSeed(settings, prepNotes, item);
+      const enrichedItem = item.generatedName
+        ? {
+            ...item,
+            seeds: [
+              { label: '人物姓名 Name', value: item.generatedName },
+              ...item.seeds,
+            ],
+          }
+        : item;
+      const expansion = await expandImprovSeed(settings, prepNotes, enrichedItem);
       onUpdateItem({
         ...item,
         aiExpansion: expansion,
@@ -104,14 +124,18 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
   const handleConvertToAdversary = (item: ImprovItem) => {
     if (item.aiExpansion?.suggestedAdversary) {
       const s = item.aiExpansion.suggestedAdversary;
+      const armourVal = Math.max(0, s.armour ?? 0);
       onSendToAdversaries({
+        characterName: item.generatedName,
         nameZh: s.nameZh,
         nameEn: s.nameEn,
         tier: `即兴转入 · ${item.titleZh}`,
         maxResistance: Math.max(2, s.maxResistance || 6),
         currentResistance: Math.max(2, s.maxResistance || 6),
+        armour: armourVal,
+        currentArmour: armourVal,
         difficulty: Math.max(0, Math.min(2, s.difficulty ?? 1)),
-        stressDie: s.stressDie || 'd6',
+        stressDie: s.stressDie || 'D6',
         tags: s.tags?.length ? s.tags : ['Concealable'],
         specialMove: s.specialMove,
       });
@@ -119,15 +143,31 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
     }
 
     const isAelfir = item.kind === 'aelfir';
+    const isGutterkin = item.kind === 'gutterkin';
     onSendToAdversaries({
-      nameZh: isAelfir ? '即兴高等精灵权贵' : '即兴街头人物/伏兵',
-      nameEn: isAelfir ? 'Improvised Aelfir' : 'Improvised Contact',
+      characterName: item.generatedName,
+      nameZh: isAelfir
+        ? '即兴高等精灵权贵'
+        : isGutterkin
+        ? '阴沟遗民'
+        : '即兴街头人物',
+      nameEn: isAelfir
+        ? 'Improvised Aelfir'
+        : isGutterkin
+        ? 'Gutterkin'
+        : 'Improvised Drow Contact',
       tier: `即兴种子 · ${item.titleZh}`,
-      maxResistance: isAelfir ? 8 : 5,
-      currentResistance: isAelfir ? 8 : 5,
+      maxResistance: isAelfir ? 7 : isGutterkin ? 3 : 5,
+      currentResistance: isAelfir ? 7 : isGutterkin ? 3 : 5,
+      armour: isAelfir ? 2 : 0,
+      currentArmour: isAelfir ? 2 : 0,
       difficulty: isAelfir ? 1 : 0,
-      stressDie: isAelfir ? 'd6' : 'd3',
-      tags: isAelfir ? ['Piercing', 'Surprising'] : ['Concealable'],
+      stressDie: isAelfir ? 'D6' : 'D3',
+      tags: isAelfir
+        ? ['Piercing', 'Surprising']
+        : isGutterkin
+        ? ['Unreliable']
+        : ['Concealable'],
       specialMove: item.seeds.map((s) => `${s.label}: ${s.value}`).join('；'),
     });
   };
@@ -136,7 +176,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div>
         <div className="chips-row-label" style={{ marginBottom: 6 }}>
-          本地尖塔词表 · 一键零延迟抽卡（当前扩写模型：{settings.model}）
+          5th Edition 原书随机表（Appendix 1 / Appendix 6）· 人物全带真实尖塔姓名
         </div>
         <div className="chips-wrap">
           {(Object.keys(IMPROV_TABLES) as ImprovKind[]).map((kind) => {
@@ -180,29 +220,55 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
             border: '1px dashed var(--border-subtle)',
           }}
         >
-          点击上方按钮，立刻抽取高等精灵面具、街头线人、谣言或任务钩子；需要时可点「✨ AI 扩写」并用 Gemini 4 Hydrogen / 3.8 润色，或直接转成敌人卡片。
+          点击上方按钮，立刻抽取带真实尖塔姓名的高精灵贵族、暗精灵人物、阴沟遗民、酒馆今夜事件、维米西安异象或 Appendix 6 双层阴谋派系网！
         </div>
       ) : (
         <div className="workbench-grid">
           {items.map((item) => {
             const isLoading = loadingId === item.id;
             const isReviewing = reviewingId === item.id;
+            const isNamedNpc =
+              item.kind === 'aelfir' ||
+              item.kind === 'drow' ||
+              item.kind === 'gutterkin';
+
             return (
               <div key={item.id} className="improv-card">
                 <div className="adv-header">
                   <div>
                     <div className="adv-title">
-                      {item.aiExpansion
+                      {item.generatedName
+                        ? item.generatedName
+                        : item.aiExpansion
                         ? `${item.aiExpansion.titleZh} · ${item.aiExpansion.titleEn}`
                         : `${item.titleZh} · ${item.titleEn}`}
                     </div>
+                    {item.generatedName && (
+                      <div className="adv-sub">
+                        {item.titleZh} · {item.titleEn}
+                        {item.aiExpansion
+                          ? ` — ${item.aiExpansion.titleZh}`
+                          : ''}
+                      </div>
+                    )}
                   </div>
-                  <button
-                    className="btn btn-xs btn-ghost"
-                    onClick={() => onRemoveItem(item.id)}
-                  >
-                    <Trash2 size={12} />
-                  </button>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {isNamedNpc && (
+                      <button
+                        className="btn btn-xs btn-ghost"
+                        onClick={() => handleRerollName(item)}
+                        title="换一个尖塔名字"
+                      >
+                        <RefreshCw size={12} />
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-xs btn-ghost"
+                      onClick={() => onRemoveItem(item.id)}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
                 </div>
 
                 {item.seeds.map((s) => (
@@ -289,9 +355,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
                     </>
                   )}
 
-                  {(item.kind === 'aelfir' ||
-                    item.kind === 'drow' ||
-                    item.aiExpansion?.suggestedAdversary) && (
+                  {(isNamedNpc || item.aiExpansion?.suggestedAdversary) && (
                     <button
                       className="btn btn-xs"
                       onClick={() => handleConvertToAdversary(item)}
