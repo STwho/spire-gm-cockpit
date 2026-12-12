@@ -569,7 +569,7 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
             return (
               <div
                 key={adv.id}
-                className={`adv-card ${defeated ? 'is-defeated' : ''}`}
+                className={`foe-card ${defeated ? 'is-defeated' : ''}`}
               >
                 {isEditing ? (
                   <form
@@ -766,9 +766,9 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
                   </form>
                 ) : (
                   <>
-                    <div className="adv-header">
+                    <div className="wb-card-header">
                       <div>
-                        <div className="adv-title">
+                        <div className="wb-card-title">
                           {defeated && (
                             <Skull
                               size={13}
@@ -782,7 +782,7 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
                           {adv.characterName ? `${adv.characterName} · ` : ''}
                           {adv.nameZh} ({adv.nameEn})
                         </div>
-                        <div className="adv-sub">{adv.tier}</div>
+                        <div className="wb-card-sub">{adv.tier}</div>
                       </div>
                       <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
                         {hasTemplate && (
@@ -830,7 +830,7 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
                         flexWrap: 'wrap',
                       }}
                     >
-                      <div className="adv-stats">
+                      <div className="foe-stats">
                         {adv.armour > 0 && (
                           <span className="stat-chip" style={{ color: '#f3d7a0' }}>
                             护甲 {adv.currentArmour}/{adv.armour}

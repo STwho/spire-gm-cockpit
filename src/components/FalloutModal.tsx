@@ -589,7 +589,7 @@ export const FalloutModal: React.FC<FalloutModalProps> = ({
           </div>
 
           {aiError && (
-            <div className="banner-error">
+            <div className="notice-error">
               {aiError}{' '}
               {!settings.apiKey && (
                 <button

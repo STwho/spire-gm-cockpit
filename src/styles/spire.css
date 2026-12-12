@@ -899,7 +899,7 @@ button {
 }
 
 /* Adversary Card */
-.adv-card {
+.foe-card {
   border: 1px solid var(--border-strong);
   background: var(--bg-slate);
   padding: 11px;
@@ -908,30 +908,30 @@ button {
   gap: 8px;
 }
 
-.adv-card.is-defeated {
+.foe-card.is-defeated {
   opacity: 0.55;
   border-style: dashed;
 }
 
-.adv-header {
+.wb-card-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
-.adv-title {
+.wb-card-title {
   font-family: var(--font-serif);
   font-size: 14px;
   font-weight: 700;
 }
 
-.adv-sub {
+.wb-card-sub {
   font-size: 11px;
   color: var(--brass);
 }
 
-.adv-stats {
+.foe-stats {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1231,7 +1231,7 @@ button {
   font-size: 12px;
 }
 
-.banner-amber {
+.notice-amber {
   padding: 8px 10px;
   border: 1px solid var(--amber);
   background: rgba(217, 130, 43, 0.14);
@@ -1240,7 +1240,7 @@ button {
   line-height: 1.45;
 }
 
-.banner-error {
+.notice-error {
   padding: 8px 10px;
   border: 1px solid var(--crimson-bright);
   background: rgba(200, 30, 50, 0.18);

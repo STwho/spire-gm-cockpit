@@ -250,7 +250,7 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
         </div>
       </div>
 
-      {errorMsg && <div className="banner-error">{errorMsg}</div>}
+      {errorMsg && <div className="notice-error">{errorMsg}</div>}
 
       {/* Inline Text Note Editor */}
       {(isCreatingText || editingNote) && (
@@ -327,10 +327,10 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
               key={note.id}
               className={`prep-note-card ${!note.enabled ? 'is-disabled' : ''}`}
             >
-              <div className="adv-header">
+              <div className="wb-card-header">
                 <div style={{ minWidth: 0 }}>
                   <div
-                    className="adv-title"
+                    className="wb-card-title"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -341,7 +341,7 @@ export const PrepNotesPanel: React.FC<PrepNotesPanelProps> = ({
                     <FileText size={14} style={{ color: 'var(--brass)', flexShrink: 0 }} />
                     <span>{note.name}</span>
                   </div>
-                  <div className="adv-sub" style={{ fontFamily: 'var(--font-mono)' }}>
+                  <div className="wb-card-sub" style={{ fontFamily: 'var(--font-mono)' }}>
                     {note.kind.toUpperCase()} · {formatBytes(note.sizeBytes)} · ~
                     {note.estimatedTokens.toLocaleString()} tok
                   </div>

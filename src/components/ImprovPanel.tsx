@@ -268,7 +268,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="banner-error">
+        <div className="notice-error">
           {errorMsg}{' '}
           <button
             className="btn btn-xs"
@@ -512,9 +512,9 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
                   </form>
                 ) : (
                   <>
-                    <div className="adv-header">
+                    <div className="wb-card-header">
                       <div>
-                        <div className="adv-title">
+                        <div className="wb-card-title">
                           {item.generatedName
                             ? item.generatedName
                             : item.aiExpansion
@@ -522,7 +522,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
                             : `${item.titleZh} · ${item.titleEn}`}
                         </div>
                         {item.generatedName && (
-                          <div className="adv-sub">
+                          <div className="wb-card-sub">
                             {item.titleZh} · {item.titleEn}
                             {item.aiExpansion
                               ? ` — ${item.aiExpansion.titleZh}`
