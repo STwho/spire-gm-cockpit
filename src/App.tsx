@@ -259,7 +259,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `spire-dossier-v0.4.1-${new Date()
+    a.download = `spire-dossier-v0.5.0-${new Date()
       .toISOString()
       .slice(0, 10)}.json`;
     a.click();
@@ -400,7 +400,7 @@ export function App() {
                 <div className="section-heading">
                   <h2>WORKBENCH · 遭遇、即兴与备团密档</h2>
                   <small>
-                    5th Anniversary Edition：24 种官方敌人模板、带姓名尖塔随机表与 1M 上下文备团笔记
+                    5th Core 24 种 + Shadow Operations 9 种 Iconic 模板、带姓名尖塔随机表与 1M 上下文备团笔记
                   </small>
                 </div>
 

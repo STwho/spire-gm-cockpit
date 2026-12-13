@@ -13,7 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ADVERSARY_TEMPLATES, SPIRE_CHEAT_SHEET } from '../data/spireData';
-import { Adversary, AdversaryTemplate, DomainKey } from '../types/spire';
+import { Adversary, AdversaryTemplate, AdversaryTemplateDomain } from '../types/spire';
 
 interface AdversaryPanelProps {
   adversaries: Adversary[];
@@ -23,8 +23,9 @@ interface AdversaryPanelProps {
   onClearAllAdversaries: () => void;
 }
 
-const DOMAIN_FILTERS: Array<'ALL' | DomainKey> = [
+const DOMAIN_FILTERS: Array<'ALL' | AdversaryTemplateDomain> = [
   'ALL',
+  'Iconic',
   'Order',
   'Crime',
   'Low Society',
@@ -57,7 +58,7 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
   onRemoveAdversary,
   onClearAllAdversaries,
 }) => {
-  const [domainFilter, setDomainFilter] = useState<'ALL' | DomainKey>('ALL');
+  const [domainFilter, setDomainFilter] = useState<'ALL' | AdversaryTemplateDomain>('ALL');
   const [templateQuery, setTemplateQuery] = useState('');
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
@@ -87,6 +88,11 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
     });
     return map;
   }, []);
+
+  const iconicCount = useMemo(
+    () => ADVERSARY_TEMPLATES.filter((t) => t.domain === 'Iconic').length,
+    []
+  );
 
   const filteredTemplates = useMemo(() => {
     const q = templateQuery.trim().toLowerCase();
@@ -260,7 +266,7 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
         >
           <div>
             <strong style={{ fontSize: 13, color: '#f3d7a0' }}>
-              规则书官方敌人模板库（5th Anniversary Edition · 共{' '}
+              官方敌人模板库（5th Core 24 种 + Shadow Operations Iconic {iconicCount} 种 · 共{' '}
               {ADVERSARY_TEMPLATES.length} 种）
             </strong>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -306,10 +312,31 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
               className={`chip-btn ${domainFilter === dom ? 'selected' : ''}`}
               onClick={() => setDomainFilter(dom)}
             >
-              {dom === 'ALL' ? `全部 (${ADVERSARY_TEMPLATES.length})` : dom}
+              {dom === 'ALL'
+                ? `全部 (${ADVERSARY_TEMPLATES.length})`
+                : dom === 'Iconic'
+                ? `★ Iconic 通用原型 (${iconicCount})`
+                : dom}
             </button>
           ))}
         </div>
+
+        {domainFilter === 'Iconic' && (
+          <div
+            style={{
+              fontSize: 11,
+              color: '#f3d7a0',
+              background: 'rgba(201, 169, 98, 0.08)',
+              border: '1px solid var(--border-brass)',
+              padding: '6px 9px',
+              lineHeight: 1.5,
+            }}
+          >
+            <strong>Shadow Operations · Iconic 原型规则：</strong>
+            模板名只代表数值与定位（不拘字面身份，如 Brother Hellion 在模组中使用 <em>The Queen</em> 数据）。
+            含 <strong>Keen（锋锐，Strata）</strong> 词条武器：PC 掷出 10 时改为 +3 压力（而非 +1）；NPC 持握时，玩家掷出 1 承受<strong>三倍压力</strong>（而非双倍）。
+          </div>
+        )}
 
         <div
           style={{

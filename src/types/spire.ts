@@ -22,6 +22,8 @@ export type DomainKey =
   | 'Religion'
   | 'Technology';
 
+export type AdversaryTemplateDomain = DomainKey | 'Iconic';
+
 export interface ResistanceTrack {
   freeSlots: number; // 0-6 (Blood freeSlots also serves as Armour, cleared at end of situation)
   stress: number;    // 0-16 total marked notches (fills freeSlots first, then countable stress)
@@ -97,7 +99,7 @@ export interface LocalFalloutEntry extends FalloutCandidate {
 
 export interface AdversaryTemplate {
   id: string;
-  domain: DomainKey;
+  domain: AdversaryTemplateDomain;
   nameZh: string;
   nameEn: string;
   tier: string;
@@ -119,7 +121,7 @@ export interface Adversary {
   characterName?: string;
   nameZh: string;
   nameEn: string;
-  domain?: DomainKey;
+  domain?: AdversaryTemplateDomain;
   tier: string;
   maxResistance: number;
   currentResistance: number;
