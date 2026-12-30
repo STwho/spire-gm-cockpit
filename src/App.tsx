@@ -259,7 +259,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `spire-dossier-v0.5.0-${new Date()
+    a.download = `spire-dossier-v0.6.0-${new Date()
       .toISOString()
       .slice(0, 10)}.json`;
     a.click();
@@ -334,18 +334,11 @@ export function App() {
 
             <div className="canvas-header">
               <div className="section-heading">
-                <h2>CELL DOSSIERS · 特工小队密档</h2>
+                <h2>特工小队密档</h2>
                 <small>
-                  免费槽（黄铜虚线）不计入总压 · d10 &lt; 计压触发恶果（Minor -3 / Moderate -5 / Severe -7）
+                  黄铜虚线为免费槽，不计入总压 · d10 &lt; 计压触发恶果（Minor -3 / Moderate -5 / Severe -7）
                 </small>
               </div>
-              <button
-                className="btn btn-xs"
-                onClick={() => setEditingAgent(null)}
-              >
-                <Plus size={12} />
-                <span>新增特工</span>
-              </button>
             </div>
 
             {state.agents.length === 0 ? (
@@ -398,9 +391,9 @@ export function App() {
             <div className="workbench-container">
               <div className="workbench-subtabs">
                 <div className="section-heading">
-                  <h2>WORKBENCH · 遭遇、即兴与备团密档</h2>
+                  <h2>备团工作台</h2>
                   <small>
-                    5th Core 24 种 + Shadow Operations 9 种 Iconic 模板、带姓名尖塔随机表与 1M 上下文备团笔记
+                    33 种官方敌人模板、带姓名尖塔随机表与 1M 上下文备团笔记
                   </small>
                 </div>
 

@@ -145,10 +145,10 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
           ) : (
             <>
               <div className="dice-verdict-title">
-                系统内置交互骰盘 · Live Dice Tray
+                系统内置交互骰盘
               </div>
               <div className="dice-verdict-sub">
-                原书规则（p.11）：d10 <strong>严格小于</strong> 计压值（d10 &lt; Stress）触发恶果
+                原书规则 (p.11)：d10 <strong>严格小于</strong> 计压值触发恶果
               </div>
             </>
           )}
@@ -237,19 +237,9 @@ export const LiveDiceStage: React.FC<LiveDiceStageProps> = ({
 
       {/* Right: Compact Live Feed */}
       <div className="dice-feed-mini">
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 5,
-            fontSize: 10,
-            fontFamily: 'var(--font-mono)',
-            color: 'var(--brass)',
-            textTransform: 'uppercase',
-          }}
-        >
-          <Sparkles size={11} />
-          <span>RECENT ROLLS · 投骰流水</span>
+        <div className="dice-feed-heading">
+          <Sparkles size={12} />
+          <span>最近投骰</span>
         </div>
         {rollLogs.length === 0 ? (
           <div className="dice-feed-line">等待第一次投骰…</div>

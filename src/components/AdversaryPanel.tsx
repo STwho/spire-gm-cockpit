@@ -244,17 +244,8 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Official 24-Template Picker */}
-      <div
-        style={{
-          border: '1px solid var(--border-strong)',
-          background: 'rgba(11, 11, 14, 0.55)',
-          padding: 12,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-        }}
-      >
+      {/* Official 33-Template Picker */}
+      <div className="template-library-shell">
         <div
           style={{
             display: 'flex',
@@ -265,12 +256,11 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
           }}
         >
           <div>
-            <strong style={{ fontSize: 13, color: '#f3d7a0' }}>
-              官方敌人模板库（5th Core 24 种 + Shadow Operations Iconic {iconicCount} 种 · 共{' '}
-              {ADVERSARY_TEMPLATES.length} 种）
+            <strong style={{ fontSize: 14, color: 'var(--text-parchment)' }}>
+              官方敌人模板库（5th Core 24 + Iconic {iconicCount}）
             </strong>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              点击「+ 部署」自动生成遭遇卡；每张已部署卡片均支持就地「编辑」与「删除」
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+              点击「部署」抽取带姓名与特征的遭遇卡，在场卡片均支持就地编辑与删除
             </div>
           </div>
 
@@ -338,29 +328,9 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
           </div>
         )}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))',
-            gap: 8,
-            maxHeight: 280,
-            overflowY: 'auto',
-            paddingRight: 4,
-          }}
-        >
+        <div className="template-library-grid">
           {filteredTemplates.map((tpl) => (
-            <div
-              key={tpl.id}
-              style={{
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-slate)',
-                padding: '8px 10px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: 5,
-              }}
-            >
+            <div key={tpl.id} className="template-row-card">
               <div>
                 <div
                   style={{
@@ -370,25 +340,25 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
                     gap: 6,
                   }}
                 >
-                  <strong style={{ fontSize: 12 }}>
+                  <strong style={{ fontSize: 13, color: 'var(--text-parchment)' }}>
                     {tpl.nameZh} · {tpl.nameEn}
                   </strong>
                   <span
                     style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 10,
+                      fontSize: 12,
                       color: 'var(--brass)',
+                      flexShrink: 0,
                     }}
                   >
                     {tpl.domain}
                   </span>
                 </div>
                 <div
+                  className="tabular-nums"
                   style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 10,
+                    fontSize: 12,
                     color: 'var(--text-muted)',
-                    marginTop: 2,
+                    marginTop: 3,
                   }}
                 >
                   抗性 {tpl.resistance} · 护甲 {tpl.armour} · Diff{' '}
@@ -396,10 +366,10 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
                 </div>
                 <div
                   style={{
-                    fontSize: 11,
-                    color: 'var(--text-muted)',
-                    marginTop: 3,
-                    lineHeight: 1.35,
+                    fontSize: 12,
+                    color: 'var(--text-dim)',
+                    marginTop: 4,
+                    lineHeight: 1.4,
                   }}
                 >
                   {tpl.weaponsText}
@@ -412,18 +382,18 @@ export const AdversaryPanel: React.FC<AdversaryPanelProps> = ({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 6,
-                  paddingTop: 3,
+                  paddingTop: 4,
                 }}
               >
-                <span style={{ fontSize: 10, color: 'var(--text-dim)' }}>
-                  人名：{tpl.sampleNames.slice(0, 2).join('/')}
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  {tpl.sampleNames.slice(0, 2).join(' / ')}
                 </span>
                 <button
                   type="button"
-                  className="btn btn-xs btn-crimson"
+                  className="btn btn-xs btn-brass"
                   onClick={() => deployTemplate(tpl)}
                 >
-                  <Plus size={11} />
+                  <Plus size={12} />
                   <span>部署</span>
                 </button>
               </div>

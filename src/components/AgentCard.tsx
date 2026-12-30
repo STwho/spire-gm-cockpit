@@ -82,7 +82,7 @@ export const AgentCard: React.FC<AgentCardProps> = ({
           <h3 className="agent-name">{agent.name}</h3>
           <div className="agent-class">{agent.classLabel}</div>
           {agent.durance && (
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+            <div className="agent-durance">
               Durance: {agent.durance}
             </div>
           )}
@@ -126,8 +126,8 @@ export const AgentCard: React.FC<AgentCardProps> = ({
               <div className="diamond-caption">TOTAL</div>
             </div>
           </div>
-          <span className={`risk-pill tier-${riskTier}`}>
-            {riskLabel.en} · {riskLabel.zh}
+          <span className={`risk-label tier-${riskTier}`}>
+            {riskLabel.zh}
           </span>
         </div>
       </div>
@@ -231,34 +231,36 @@ export const AgentCard: React.FC<AgentCardProps> = ({
                     </button>
                   </div>
 
-                  {([3, 6, 8] as StressDieSize[]).map((die) => (
+                  <div className="die-btn-group">
+                    {([3, 6, 8] as StressDieSize[]).map((die) => (
+                      <button
+                        key={die}
+                        className="die-btn"
+                        onClick={() => onRollStressDie(agent.id, key, die)}
+                        title={`对 ${meta.en} 掷 d${die} 加压`}
+                      >
+                        +d{die}
+                      </button>
+                    ))}
                     <button
-                      key={die}
                       className="die-btn"
-                      onClick={() => onRollStressDie(agent.id, key, die)}
-                      title={`对 ${meta.en} 掷 d${die} 加压`}
+                      onClick={() =>
+                        onStressChange(agent.id, key, track.stress + 1)
+                      }
+                      title="手动 +1"
                     >
-                      +d{die}
+                      +1
                     </button>
-                  ))}
-                  <button
-                    className="die-btn"
-                    onClick={() =>
-                      onStressChange(agent.id, key, track.stress + 1)
-                    }
-                    title="手动 +1"
-                  >
-                    +1
-                  </button>
-                  <button
-                    className="die-btn"
-                    onClick={() =>
-                      onStressChange(agent.id, key, track.stress - 1)
-                    }
-                    title="手动 -1"
-                  >
-                    -1
-                  </button>
+                    <button
+                      className="die-btn"
+                      onClick={() =>
+                        onStressChange(agent.id, key, track.stress - 1)
+                      }
+                      title="手动 -1"
+                    >
+                      -1
+                    </button>
+                  </div>
                 </div>
               </div>
 

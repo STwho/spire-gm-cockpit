@@ -60,27 +60,31 @@ export const TopBar: React.FC<TopBarProps> = ({
     e.target.value = '';
   };
 
+  const compactModel = modelName
+    .replace(/^gemini-/, '')
+    .replace(/-preview.*$/, '');
+
   return (
     <header className="topbar">
       <div className="brand-group">
         <div className="ministry-sigil" aria-hidden="true">
           <div className="ministry-sigil-inner">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
               <path
                 d="M12 2L17 20H7L12 2Z"
                 stroke="currentColor"
                 strokeWidth="1.6"
               />
-              <circle cx="12" cy="14" r="2.2" fill="#C81E32" />
+              <circle cx="12" cy="14" r="2.2" fill="#c42336" />
             </svg>
           </div>
         </div>
         <div className="brand-title">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h1>SPIRE // MINISTRY DOSSIER</h1>
-            <span className="version-badge">v{APP_VERSION}</span>
+          <div className="brand-wordmark-row">
+            <h1>SPIRE</h1>
+            <span className="version-text">v{APP_VERSION}</span>
           </div>
-          <span>尖塔密档控制台 · Resistance Live GM Cockpit</span>
+          <span className="brand-subtitle">尖塔密档控制台</span>
         </div>
       </div>
 
@@ -92,8 +96,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={() => onSelectTab('tracker')}
         >
           <ShieldAlert size={14} />
-          <span>TRACKER · 实况追踪</span>
-          <span className="tab-count-pill">{agentCount}</span>
+          <span>实况追踪</span>
+          <span className="tab-count-text">{agentCount}</span>
         </button>
         <button
           type="button"
@@ -101,8 +105,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={() => onSelectTab('workbench')}
         >
           <Layers size={14} />
-          <span>WORKBENCH · 遭遇/即兴/备团</span>
-          <span className="tab-count-pill">
+          <span>备团工作台</span>
+          <span className="tab-count-text">
             {adversaryCount}+{enabledNotesCount}
           </span>
         </button>
@@ -112,52 +116,55 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           className="context-pill-btn"
           onClick={onJumpToPrepNotes}
-          title="点击管理注入 Gemini 1M 上下文的备团笔记"
+          title={`备团上下文：已启用 ${enabledNotesCount} 份（约 ${(enabledNotesTokens / 1000).toFixed(1)}k tokens），点击管理`}
         >
-          <FileText size={12} />
+          <FileText size={13} />
           <span>
-            备团上下文: {enabledNotesCount} 份 (~
-            {(enabledNotesTokens / 1000).toFixed(1)}k tok)
+            {enabledNotesCount} 份 · {(enabledNotesTokens / 1000).toFixed(1)}k
           </span>
         </button>
 
         <button
-          className="btn"
+          className="btn btn-ghost"
           onClick={onOpenCheatSheet}
-          title="全局规则、词条与领域速查 (Ctrl+K)"
+          title="全局规则、词条与 208 项职业能力速查 (Ctrl+K)"
         >
           <BookOpen size={14} />
-          <span>词条速查</span>
-          <span className="kbd-pill">Ctrl+K</span>
+          <span className="topbar-label-desktop">速查</span>
+          <span className="kbd-pill topbar-label-desktop">Ctrl+K</span>
         </button>
 
-        <button className="btn btn-crimson" onClick={onOpenNewAgent}>
+        <button className="btn btn-crimson" onClick={onOpenNewAgent} title="新增特工密档">
           <Plus size={14} />
-          <span>新增特工</span>
+          <span className="topbar-label-desktop">新增特工</span>
         </button>
 
-        <button
-          className="btn btn-ghost"
-          onClick={onExportBackup}
-          title="导出本地 JSON 备份（自动剥离 API Key）"
-        >
-          <Download size={14} />
-        </button>
+        <div className="topbar-icon-group">
+          <button
+            className="btn btn-ghost btn-icon"
+            onClick={onExportBackup}
+            title="导出本地 JSON 备份（自动剥离 API Key）"
+            aria-label="导出本地备份"
+          >
+            <Download size={14} />
+          </button>
 
-        <button
-          className="btn btn-ghost"
-          onClick={() => fileInputRef.current?.click()}
-          title="导入 JSON 备份"
-        >
-          <Upload size={14} />
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/json,.json"
-          style={{ display: 'none' }}
-          onChange={handleFileChange}
-        />
+          <button
+            className="btn btn-ghost btn-icon"
+            onClick={() => fileInputRef.current?.click()}
+            title="导入 JSON 备份"
+            aria-label="导入本地备份"
+          >
+            <Upload size={14} />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+        </div>
 
         <button
           className={`btn ${hasApiKey ? 'btn-brass' : ''}`}
@@ -165,7 +172,9 @@ export const TopBar: React.FC<TopBarProps> = ({
           title={`当前生成模型: ${modelName}`}
         >
           <Settings size={14} />
-          <span>{hasApiKey ? modelName : '配置 Gemini'}</span>
+          <span className="topbar-label-desktop">
+            {hasApiKey ? compactModel : '配置 Gemini'}
+          </span>
         </button>
       </div>
     </header>

@@ -248,16 +248,17 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
         <div className="chips-row-label" style={{ marginBottom: 6 }}>
           5th Edition 原书随机表（Appendix 1 / Appendix 6）· 生成后均可「编辑」与「删除」
         </div>
-        <div className="chips-wrap">
+        <div className="improv-generators-grid">
           {(Object.keys(IMPROV_TABLES) as ImprovKind[]).map((kind) => {
             const t = IMPROV_TABLES[kind];
             return (
               <button
                 key={kind}
                 className="btn btn-brass"
+                style={{ justifyContent: 'flex-start', padding: '9px 12px' }}
                 onClick={() => rollSeed(kind)}
               >
-                <Dices size={13} />
+                <Dices size={14} />
                 <span>
                   {t.labelZh} · {t.labelEn}
                 </span>
@@ -567,19 +568,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
                     ))}
 
                     {item.aiExpansion && (
-                      <div
-                        style={{
-                          marginTop: 4,
-                          padding: 9,
-                          border: '1px solid var(--border-brass)',
-                          background: 'rgba(11, 11, 14, 0.72)',
-                          fontSize: 12,
-                          lineHeight: 1.5,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 5,
-                        }}
-                      >
+                      <div className="improv-ai-expansion">
                         <div>{item.aiExpansion.description}</div>
                         <div style={{ color: '#f3d7a0' }}>
                           <strong>秘密钩子：</strong>
@@ -587,7 +576,7 @@ export const ImprovPanel: React.FC<ImprovPanelProps> = ({
                         </div>
                         {item.aiExpansion.reviewNote && (
                           <div className="review-note-badge">
-                            ✨ {item.aiExpansion.reviewNote}
+                            {item.aiExpansion.reviewNote}
                           </div>
                         )}
                       </div>
